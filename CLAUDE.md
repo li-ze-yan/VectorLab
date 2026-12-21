@@ -1,6 +1,6 @@
 # Claude Code 规则入口
 
-> 项目共用 OpenSpec 规范统一见 [PROJECT_RULES.md](./proj-spec/PROJECT_RULES.md)。本文件仅维护 Claude Code 专属入口。
+所有任务均须遵守 [项目共用规则](./proj-spec/PROJECT_RULES.md) 第 1 节，特别是第 1.3 节的敏感信息维护策略。
 
 @proj-spec/PROJECT_RULES.md
 
@@ -8,10 +8,10 @@
 
 ## Git 与生产发布
 
-所有提交说明必须使用中文。服务器信息和敏感信息只在本地维护，禁止提交、推送或写入远端配置。
+所有提交说明必须使用中文。
 
 @proj-spec/GIT.md
 
 ## 项目服务器
 
-涉及服务器的操作先读取本机未纳入版本管理的 `proj-spec/SERVER.local.md`。
+需要连接服务器时，按项目共用规则读取本机的 `proj-spec/SERVER.local.md`。

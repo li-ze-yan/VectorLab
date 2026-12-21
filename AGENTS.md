@@ -1,18 +1,16 @@
 # Codex 规则入口
 
-> 项目共用 OpenSpec 规范统一见 [PROJECT_RULES.md](./proj-spec/PROJECT_RULES.md)。本文件仅维护 Codex 专属规则。
+开始任何任务前，先读取并遵守 [项目共用规则](./proj-spec/PROJECT_RULES.md) 第 1 节，特别是第 1.3 节的敏感信息维护策略。
 
 在处理任何 OpenSpec 指令或调用 OpenSpec skill 前，先完整读取并遵循项目共用规范。OpenSpec 生成的 skill 与该规范有差异时，以项目共用规范为准。
 
 ## Git 与生产发布
 
-所有提交说明必须使用中文。服务器信息和敏感信息只在本地维护，禁止提交、推送或写入远端配置。
-
-处理 Git、分支、生产构建、部署或回滚前，先读取并遵循 [Git 与生产发布规则](./proj-spec/GIT.md)。更新主分支后，按该规则继续执行发布流程。
+处理 Git、分支、生产构建、部署或回滚前，先读取并遵循 [Git 与生产发布规则](./proj-spec/GIT.md)。所有提交说明必须使用中文。更新主分支后，按该规则继续执行发布流程。
 
 ## 项目服务器
 
-涉及服务器连接、部署或运维时，先读取 本地连接信息 `proj-spec/SERVER.local.md`，按其中的默认目标和 SSH 配置连接。
+需要连接服务器时，按项目共用规则读取本机的 `proj-spec/SERVER.local.md`，使用其中的默认目标和 SSH 配置。
 
 ## OpenSpec 指令映射
 
