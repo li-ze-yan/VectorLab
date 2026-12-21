@@ -1,14 +1,13 @@
-name: Production
-run-name: ${{ github.event_name }} · ${{ inputs.operation || 'deploy' }} · ${{ github.sha }}
+name: 生产发布
+run-name: ${{ inputs.operation == 'rollback' && '回滚' || '发布' }} · ${{ github.sha }}
 
 "on":
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
     inputs:
       operation:
-        description: Production operation
+        description: 选择发布（deploy）或回滚（rollback）
         type: choice
         options: [deploy, rollback]
         required: true
@@ -19,27 +18,35 @@ permissions:
 
 jobs:
   build:
+    name: 检查并构建公开静态页
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.operation == 'deploy')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       sha256: ${{ steps.package.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 检出提交和完整历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Run tests
+      - name: 检查提交规范和隐私
+        run: |
+          python3 -B ops/check_commit.py --all
+          python3 -B ops/check_privacy.py --all
+      - name: 运行测试
         run: python3 -B -m unittest discover -s tests -v
-      - name: Build and package this commit
+      - name: 构建并仅打包公开的健康检查页和版本文件
         id: package
         shell: bash
         run: |
           set -euo pipefail
           python3 ops/build.py "$GITHUB_SHA" dist
-          tar -czf site.tar.gz -C dist .
+          tar -czf site.tar.gz -C dist index.html version.txt
           digest=$(sha256sum site.tar.gz | cut -d ' ' -f 1)
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: 暂存本次运行的静态包
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-${{ github.sha }}
           path: site.tar.gz
@@ -47,3 +54,99 @@ jobs:
           compression-level: 0
           retention-days: 1
           overwrite: true
+
+  publish:
+    name: 发布公开请求
+    needs: build
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          (needs.build.result == 'success' ||
+           (needs.build.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.operation == 'rollback')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: write
+    concurrency:
+      group: vectorlab-production
+      cancel-in-progress: false
+    steps:
+      - name: 取回本次运行的静态包
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.build.result == 'success'
+        with:
+          name: site-${{ github.sha }}
+      - name: 校验产物并生成单个请求文件
+        shell: bash
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+          OPERATION: ${{ inputs.operation || 'deploy' }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          operation = os.environ["OPERATION"]
+          digest = archive = ""
+          if operation == "deploy":
+              data = Path("site.tar.gz").read_bytes()
+              digest = hashlib.sha256(data).hexdigest()
+              if digest != os.environ["SHA256"]:
+                  raise SystemExit("生产包校验失败")
+              archive = base64.b64encode(data).decode("ascii")
+          elif operation != "rollback":
+              raise SystemExit("无效的生产操作")
+
+          request = {
+              "sha": os.environ["GITHUB_SHA"],
+              "operation": operation,
+              "run": int(os.environ["GITHUB_RUN_NUMBER"]),
+              "attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+              "sha256": digest,
+              "archive": archive,
+          }
+          Path("request.json").write_text(json.dumps(request), encoding="utf-8")
+          PY
+      - name: 核对主分支并更新固定的预发布附件
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: production-static
+        run: |
+          set -euo pipefail
+          check_main() {
+            local latest
+            latest=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+            [[ "$latest" =~ ^[0-9a-f]{40}$ ]]
+            if [[ "$latest" != "$GITHUB_SHA" ]]; then
+              echo "::notice::主分支已更新，跳过过期的请求。"
+              exit 0
+            fi
+          }
+          check_main
+          if gh release view "$TAG" --json isPrerelease,isDraft,assets > release.json 2>/dev/null; then
+            jq -e '.isPrerelease and (.isDraft | not)' release.json > /dev/null
+            if jq -e 'any(.assets[]; .name == "request.json")' release.json > /dev/null; then
+              gh release download "$TAG" --pattern request.json --output previous.json
+              # 同一提交可能多次发布或回滚，过期任务的重试不能覆盖更新的操作。
+              jq -e '(.run | type == "number") and (.attempt | type == "number")' previous.json > /dev/null
+              if jq -e --argjson run "$GITHUB_RUN_NUMBER" --argjson attempt "$GITHUB_RUN_ATTEMPT" \
+                '[.run, .attempt] >= [$run, $attempt]' previous.json > /dev/null; then
+                echo "::notice::已存在相同或更新的发布请求，跳过本次操作。"
+                exit 0
+              fi
+            fi
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title '静态站点生产请求' --notes '附件包含当前公开静态包或回滚请求。'
+          fi
+          check_main
+          gh release upload "$TAG" request.json --clobber
+          gh release download "$TAG" --pattern request.json --output uploaded.json
+          cmp --silent request.json uploaded.json
+          echo "公开请求已发布并校验通过。"

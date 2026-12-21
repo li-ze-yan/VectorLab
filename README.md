@@ -1,24 +1,26 @@
 # Vector Lab
 
-当前站点是静态健康检查页。访问首页可查看提交短号，`/version.txt` 返回当前生产版本的完整提交 SHA。正式应用接入前，构建内容仅来自 `site/`。
+项目目前提供静态健康检查页。首页显示提交短号，`/version.txt` 返回线上版本的完整提交编号。
 
-## 开发与发布
+## 提交与检查
 
-在 `dev` 开发和测试，通过后合入 `main`。只有更新远端 `main` 才会自动发布。可在 [Production 工作流](https://github.com/li-ze-yan/VectorLab/actions/workflows/production.yml) 查看测试、构建和发布结果。
+所有提交说明均使用中文，包括标题、正文和合并说明。服务器信息、凭据和其他敏感配置仅在本地维护，不得上传。详见 [Git 与生产发布规则](proj-spec/GIT.md)。
 
-`push` 是主触发器。[漏发检查](https://github.com/li-ze-yan/VectorLab/actions/workflows/check-production.yml) 每 15 分钟检查一次最新的主分支提交。仅当该提交完全没有 Production 运行记录时，才请求补发。已有排队、失败、成功或手动回滚记录时均跳过。可通过漏发检查的 **Run workflow** 立即核对。检查任务不检出代码，也不读取生产环境密钥。
-
-使用 Python 3.11 或更高版本运行本地检查和构建。构建输出目录必须为空或尚不存在。
+首次克隆后，在仓库根目录启用本地钩子。以下检查需要 Python 3.11 或更高版本。
 
 ```sh
+git config --local core.hooksPath .githooks
+python3 -B ops/check_commit.py --all
+python3 -B ops/check_privacy.py --all
 python3 -B -m unittest discover -s tests -v
-python3 ops/build.py "$(git rev-parse HEAD)" dist
 ```
 
-构建任务使用对应提交的干净检出。发布任务单独下载生产包，核对 SHA256 和远端主分支版本后交付产物。服务器在独立目录解包，再核对提交、文件清单和当前主分支。静态站点使用 Nginx 和原子链接切换，无需在每次发布后重启服务。
+提交和推送时会检查提交说明与敏感信息。自动检查只能识别部分模式，提交前仍需审阅暂存内容。
 
-## 恢复上一个版本
+## 生产发布
 
-在工作流页面选择 **Run workflow**，分支选 `main`，操作选 `rollback`。回滚直接使用服务器上验证过的上一版，不重新构建。选择 `deploy` 可重新发布当前主分支。
+在 `dev` 开发测试，通过后合入 `main`。[生产发布](https://github.com/li-ze-yan/VectorLab/actions/workflows/production.yml) 在主分支更新后执行完整历史检查、测试和构建。只允许打包公开的首页和版本文件。工作流在同一个预发布附件中更新公开生产包或回滚请求，不保存目标主机信息及访问凭据。定时检查只补发没有生产运行记录的主分支版本。
 
-每次切换前，服务端为当前完整站点创建独立备份并校验内容。切换后检查首页和版本文件，如有失败则恢复旧版、再次检查，并将本次发布标记为失败。首次发布失败时撤下新版本。详细约定见 [Git 与生产发布规则](proj-spec/GIT.md)。
+工作流成功表示请求已发布。目标主机独立拉取请求，核对最新提交、包摘要和文件清单，备份当前版本后切换，并复查首页及版本文件。发布结果以实际访问结果和本地运行日志为准。验证失败会自动回退，首次部署失败时撤下该版本。
+
+手动回滚时，在生产发布工作流中选择 `main` 并运行 `rollback`。重新发布当前主分支时选择 `deploy`。回滚无需重新构建或改写提交历史。

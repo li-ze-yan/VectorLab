@@ -20,3 +20,17 @@ __pycache__/
 /site.tar.gz
 node_modules/
 .next/
+*.local
+*.local.*
+*.crt
+*.jks
+*.pub
+id_rsa
+id_ed25519
+known_hosts
+authorized_keys
+.netrc
+credentials.json
+secrets.json
+secrets.yaml
+secrets.yml
