@@ -1,0 +1,22 @@
+# Local operations and credentials
+/.local/
+/proj-spec/SERVER*.md
+/ops/install.sh
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.ssh/
+.claude/settings.local.json
+
+# Generated files
+.DS_Store
+__pycache__/
+*.py[cod]
+/dist/
+/site.tar.gz
+node_modules/
+.next/

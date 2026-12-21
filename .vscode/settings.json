@@ -1,0 +1,106 @@
+{
+  // 禁用从 schemastore.org 下载 JSON Schema（避免网络不通时的警告）
+  "json.schemaDownload.enable": false,
+  // 指定 TypeScript SDK 的路径
+  "js/ts.tsdk.path": "./node_modules/typescript/lib",
+  // 禁用 GitLens 的当前行信息
+  // "gitlens.currentLine.enabled": false,
+  // 启用保存时自动格式化
+  "editor.formatOnSave": true,
+  // Oxc 扩展会加载项目安装的 Oxlint 和 Oxfmt，并自动查找项目配置
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSaveMode": "file",
+  // 保存时自动执行的代码操作
+  "editor.codeActionsOnSave": {
+    // 保存时自动添加缺失的 import
+    "source.addMissingImports": "explicit",
+    // 保存时自动整理 import 语句
+    "source.organizeImports": "explicit"
+  },
+  // 设置工作区颜色主题
+  "workbench.colorTheme": "Bearded Theme Arc Blueberry",
+  // 建议列表按最近使用的前缀排序
+  "editor.suggestSelection": "recentlyUsedByPrefix",
+  // 设置光标闪烁为平滑模式
+  "editor.cursorBlinking": "smooth",
+  // 启用光标平滑移动动画
+  "editor.cursorSmoothCaretAnimation": "on",
+  // 启动 VS Code 时打开新的未命名文件
+  "workbench.startupEditor": "newUntitledFile",
+  // 禁用编辑器预览模式（单击文件直接打开而非预览）
+  "workbench.editor.enablePreview": false,
+  // 设置文件图标主题
+  "workbench.iconTheme": "material-icon-theme",
+  // 设置 Material Icon 主题的图标包为 React 风格
+  "material-icon-theme.activeIconPack": "react",
+  // 设置文件换行符为 LF（\n）
+  "files.eol": "\n",
+  // 禁用资源管理器中的紧凑文件夹视图（始终展开子文件夹）
+  "explorer.compactFolders": false,
+  // 删除文件时不弹出确认对话框
+  "explorer.confirmDelete": false,
+  // 启用 JS/TS 函数参数名的内联提示
+  "js/ts.inlayHints.parameterNames.enabled": "all",
+  // 启用编辑器代码粘性滚动（函数名/类名始终可见）
+  "editor.stickyScroll.enabled": true,
+  // 启用资源管理器（文件树）粘性滚动
+  "workbench.tree.enableStickyScroll": true,
+  // 将 .css 文件按 Tailwind CSS 语法高亮
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  // 在字符串中也启用快速建议（如 Tailwind class 补全）
+  "editor.quickSuggestions": {
+    "strings": true
+  },
+  // 将纯文本文件视为 HTML，使 Tailwind CSS 补全在模板中生效
+  "tailwindCSS.includeLanguages": {
+    "plaintext": "html"
+  },
+  // 全局搜索时排除的文件和目录
+  "search.exclude": {
+    // 排除 node_modules 目录
+    "**/node_modules": true,
+    // 排除 dist 构建输出目录
+    "**/dist": true,
+    // 排除 build 构建输出目录
+    "**/build": true,
+    // 排除 yarn 锁定文件
+    "**/yarn.lock": true,
+    // 排除 npm 锁定文件
+    "**/package-lock.json": true,
+    // 排除 pnpm 锁定文件
+    "**/pnpm-lock.yaml": true,
+    // 排除 readme.md 文件
+    "**/readme.md": true,
+    // 排除 pnpm 工作区配置文件
+    "pnpm-workspace.yaml": true
+  },
+  // TODO 高亮插件的关键词配置
+  "todohighlight.keywords": [
+    {
+      // 匹配的关键词
+      "text": "TODO",
+      // 文字颜色
+      "color": "yellow",
+      // 背景颜色（透明）
+      "backgroundColor": "transparent"
+    },
+    {
+      // 匹配的关键词（小写）
+      "text": "todo",
+      // 文字颜色
+      "color": "yellow",
+      // 背景颜色（透明）
+      "backgroundColor": "transparent"
+    }
+  ],
+  // Live Server 插件的本地服务端口
+  "liveServer.settings.port": 5501,
+  "markdown-preview-enhanced.previewMode": "Previews Only",
+  "markdown-preview-enhanced.previewTheme": "none.css",
+  "markdown-preview-enhanced.codeBlockTheme": "one-dark.css",
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
+}
