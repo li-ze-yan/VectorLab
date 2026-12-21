@@ -4,6 +4,7 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from ops.release import ReleaseError, ReleaseStore
 
@@ -82,6 +83,27 @@ class ReleaseTests(unittest.TestCase):
         self.deploy(SECOND, self.second)
         (self.current / "index.html").unlink()
         self.store.rollback()
+        self.assert_first_live()
+
+    def test_backup_write_failure_prevents_switch(self):
+        self.deploy(FIRST, self.first)
+        copy = self.store._copy
+
+        def fail_backup(source, sha):
+            if sha == FIRST:
+                raise OSError("backup storage full")
+            return copy(source, sha)
+
+        with patch.object(self.store, "_copy", fail_backup):
+            with self.assertRaisesRegex(OSError, "backup storage full"):
+                self.deploy(SECOND, self.second)
+        self.assert_first_live()
+        self.assertEqual(self.checks, [(FIRST, FIRST)])
+
+    def test_no_rollback_target_on_first_release(self):
+        self.deploy(FIRST, self.first)
+        with self.assertRaisesRegex(ReleaseError, "no previous"):
+            self.store.rollback()
         self.assert_first_live()
 
     def test_corrupt_backup_is_not_activated(self):
