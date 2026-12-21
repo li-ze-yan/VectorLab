@@ -1,8 +1,10 @@
 name: Production
+run-name: ${{ github.event_name }} · ${{ inputs.operation || 'deploy' }} · ${{ github.sha }}
 
-on:
+"on":
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       operation:
