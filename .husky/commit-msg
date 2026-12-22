@@ -1,0 +1,7 @@
+set -eu
+python3 -B ops/check_privacy.py --message "$1"
+python3 -B ops/check_commit.py "$1"
+if ! pnpm exec commitlint --edit "$1" >/dev/null 2>&1; then
+  echo '请检查依赖和中文提交格式，例如“修复(画布)：恢复缩放位置”。' >&2
+  exit 1
+fi

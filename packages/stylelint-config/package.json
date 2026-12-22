@@ -1,0 +1,12 @@
+{
+  "name": "@vector-lab/stylelint-config",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./index.mjs",
+  "dependencies": {
+    "@dreamsicle.io/stylelint-config-tailwindcss": "1.3.2",
+    "stylelint-config-standard": "41.1.0",
+    "stylelint": "18.2.0"
+  }
+}

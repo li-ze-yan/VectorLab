@@ -1,0 +1,10 @@
+datasource db {
+  provider = "postgresql"
+}
+
+model Fixture {
+  id Int @id
+  label String
+
+  @@map("fixture")
+}

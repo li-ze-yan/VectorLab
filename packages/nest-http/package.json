@@ -1,0 +1,42 @@
+{
+  "name": "@vector-lab/nest-http",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "12.7.4",
+    "@nestjs/core": "12.7.4",
+    "@nestjs/platform-express": "12.7.4",
+    "rxjs": "7.8.2",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "reflect-metadata": "0.2.2"
+  },
+  "dependencies": {
+    "helmet": "9.0.0"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.7.4",
+    "@nestjs/core": "12.7.4",
+    "@nestjs/platform-express": "12.7.4",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@vector-lab/typescript-config": "workspace:*",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "vitest": "4.1.12"
+  }
+}

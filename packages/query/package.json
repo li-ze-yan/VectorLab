@@ -1,0 +1,39 @@
+{
+  "name": "@vector-lab/query",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./debug": {
+      "types": "./dist/debug.d.ts",
+      "import": "./dist/debug.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "5.108.9",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vector-lab/typescript-config": "workspace:*",
+    "jsdom": "31.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.5",
+    "vitest": "4.1.12"
+  }
+}

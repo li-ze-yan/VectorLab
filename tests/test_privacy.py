@@ -37,11 +37,11 @@ class PrivacyTests(unittest.TestCase):
 
     def test_index_and_history_read_git_objects(self):
         header = b":000000 100644 x y A\0example.txt\0"
-        with patch.object(privacy, "git", side_effect=[header, b"sk-" + b"X" * 30]), \
+        with patch.object(privacy, "git", side_effect=[header, b"33", b"sk-" + b"X" * 30]), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(privacy.check(["--staged"]), 1)
             self.assertIn("example.txt", err.getvalue())
-        with patch.object(privacy, "git", side_effect=[b"false", header, b"safe", b"ghp_" + b"x" * 36]), \
+        with patch.object(privacy, "git", side_effect=[b"false", header, b"4", b"safe", b"ghp_" + b"x" * 36]), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(privacy.check(["--all"]), 1)
             self.assertIn("提交说明", err.getvalue())

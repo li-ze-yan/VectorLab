@@ -1,4 +1,2 @@
 #!/bin/sh
-set -e
-python3 -B ops/check_commit.py "$1"
-exec python3 -B ops/check_privacy.py --message "$1"
+exec sh .husky/commit-msg "$@"

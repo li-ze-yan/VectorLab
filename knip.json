@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": ["**/src/generated/**"],
+  "workspaces": {
+    ".": {
+      "entry": ["tooling/*.mjs", "e2e/**/*.ts", ".cz-config.cjs"],
+      "ignoreDependencies": ["lint-staged"]
+    },
+    "apps/web": { "entry": ["src/routes/**/*.tsx", "scripts/*.mjs"] },
+    "apps/api": {
+      "entry": ["src/main.ts", "test/fixtures/*.prisma", "scripts/*.ts"]
+    },
+    "packages/*": {}
+  }
+}

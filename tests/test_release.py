@@ -1,11 +1,13 @@
 import hashlib
 import io
+import shutil
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from ops import evidence
 from ops.release import ReleaseError, ReleaseStore
 
 
@@ -114,6 +116,41 @@ class ReleaseTests(unittest.TestCase):
             self.store.rollback()
         self.assertEqual((self.current / "version.txt").read_text().strip(), SECOND)
 
+    def test_recovery_rejects_backup_links_even_when_contents_match(self):
+        self.deploy(FIRST, self.first)
+        self.deploy(SECOND, self.second)
+        asset = self.store.previous / "assets/logo.bin"
+        external = self.current.parent / "external"
+        asset.rename(external)
+        asset.symlink_to(external)
+        with self.assertRaises(ReleaseError):
+            self.store.rollback(operation_id="linked", expected=SECOND, target=FIRST, allowed=lambda: True)
+        self.assertEqual((self.current / "version.txt").read_text().strip(), SECOND)
+
+    def test_recovery_requires_managed_live_identity_even_when_version_matches(self):
+        self.deploy(FIRST, self.first)
+        self.deploy(SECOND, self.second)
+        outside = self.current.parent / "unmanaged"
+        shutil.copytree(self.current.resolve().parent, outside)
+        self.store._point(self.current, outside / "site")
+        with self.assertRaises(ReleaseError):
+            self.store.rollback(operation_id="unknown", expected=SECOND, target=FIRST, allowed=lambda: True)
+        self.assertEqual(self.current.resolve(), (outside / "site").resolve())
+
+    def test_automatic_recovery_does_not_log_private_diagnostics(self):
+        self.deploy(FIRST, self.first)
+
+        def check(sha):
+            if sha == SECOND:
+                raise OSError("fixture-private-detail")
+            self.check(sha)
+
+        self.store.check = check
+        with self.assertLogs("release", level="ERROR") as logs, self.assertRaises(ReleaseError) as error:
+            self.deploy(SECOND, self.second)
+        self.assertNotIn("fixture-private-detail", str(error.exception) + str(logs.output))
+        self.assert_first_live()
+
     def test_superseded_commit_never_activated(self):
         self.deploy(FIRST, self.first)
         self.store.is_latest = lambda sha: sha == FIRST
@@ -128,6 +165,90 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn((FIRST, FIRST), self.checks)
         self.assertFalse(self.current.is_symlink())
         self.assertFalse(self.current.exists())
+
+    def test_failed_initial_deployment_cannot_be_reactivated_by_a_retry(self):
+        self.unhealthy = FIRST
+        digest = hashlib.sha256(self.first).hexdigest()
+        for _ in range(2):
+            restarted = ReleaseStore(self.current.parent, self.check)
+            with self.assertRaises(ReleaseError):
+                restarted.deploy(FIRST, digest, io.BytesIO(self.first), operation_id="first",
+                                 recovery_allowed=lambda: True)
+            self.unhealthy = None
+            self.assertFalse(self.current.is_symlink())
+        self.assertEqual(self.checks, [(FIRST, FIRST)])
+
+    def test_unknown_live_entry_is_never_overwritten(self):
+        self.current.write_text("unknown")
+        with self.assertRaises(ReleaseError):
+            self.deploy(FIRST, self.first)
+        self.assertEqual(self.current.read_text(), "unknown")
+
+    def test_identical_manual_recovery_after_interrupted_journal_write(self):
+        self.deploy(FIRST, self.first)
+        self.deploy(SECOND, self.second)
+        request = dict(operation_id="manual-1", expected=SECOND, target=FIRST, allowed=lambda: True)
+        persist = self.store._persist
+
+        def interrupt(path, record):
+            if record["state"] == "done":
+                raise InterruptedError
+            persist(path, record)
+
+        with patch.object(self.store, "_persist", interrupt), self.assertRaises(InterruptedError):
+            self.store.rollback(**request)
+        self.assert_first_live()
+        restarted = ReleaseStore(self.current.parent, self.check)
+        with patch.object(restarted, "_point", side_effect=AssertionError):
+            self.assertEqual(restarted.rollback(**request), FIRST)
+            self.assertEqual(restarted.rollback(**request), FIRST)
+        with self.assertRaises(ReleaseError):
+            restarted.rollback(**{**request, "target": "c" * 40})
+
+    def test_auto_recovery_replay_does_not_reactivate_failed_release(self):
+        self.deploy(FIRST, self.first)
+        self.unhealthy = SECOND
+        persist = self.store._persist
+
+        def interrupt(path, record):
+            if record["state"] == "done":
+                raise InterruptedError
+            persist(path, record)
+
+        def retry():
+            with self.assertRaises(ReleaseError):
+                self.store.deploy(SECOND, hashlib.sha256(self.second).hexdigest(),
+                                  io.BytesIO(self.second), operation_id="deploy-1",
+                                  recovery_allowed=lambda: True)
+            self.assert_first_live()
+
+        with patch.object(self.store, "_persist", interrupt):
+            retry()
+        with patch.object(self.store, "_point", side_effect=AssertionError):
+            # Recovery retries must remain available even after release evidence has expired.
+            with self.assertRaisesRegex(ReleaseError, "already rolled back"):
+                evidence.activate(self.store, dict(sha=SECOND, run="deploy-1"), b"", lambda: self.fail("unexpected check"),
+                                  lambda: True, "deploy-1")
+            retry()
+            retry()
+
+    def test_recovery_rejects_late_request_bad_backup_and_failed_verification(self):
+        self.deploy(FIRST, self.first)
+        self.deploy(SECOND, self.second)
+        request = dict(operation_id="r1", expected=SECOND, target=FIRST, allowed=lambda: True)
+        with self.assertRaises(ReleaseError):
+            self.store.rollback(**{**request, "allowed": lambda: False})
+        archive = self.store.previous / "assets/logo.bin"
+        saved = archive.read_bytes()
+        archive.write_bytes(b"damaged")
+        with self.assertRaises(ReleaseError):
+            self.store.rollback(**request)
+        archive.write_bytes(saved)
+        self.unhealthy = FIRST
+        for _ in range(2):
+            with self.assertRaises(ReleaseError):
+                self.store.rollback(**request)
+            self.assert_first_live()
 
     def test_bad_digest_does_not_replace_live_release(self):
         self.deploy(FIRST, self.first)

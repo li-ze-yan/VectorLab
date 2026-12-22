@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 
+MAX_FILE_BYTES = 5_000_000
 PRIVATE_PATH = re.compile(
     r"(?:^|/)(?:\.local/|\.ssh/|proj-spec/server[^/]*\.md$|ops/install\.sh$|"
     r"(?!\.env\.example$)(?:[^/]*\.)?env(?:\.[^/]*)?$|[^/]+\.local(?:\.[^/]*)?$|"
@@ -48,48 +49,58 @@ def risk(data, denied=()):
 
 
 def git(*args):
-    return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL)
+    return subprocess.check_output(["git", "--no-replace-objects", *args], stderr=subprocess.DEVNULL)
 
 
-def files(history, ref):
+def files(history, ref, reader=None):
+    read = reader or git
     command = ["log", "--format=", "--root", "-m", ref] if history else ["diff", "--cached"]
     # 关闭重命名检测，使移入敏感路径且内容未变的文件也按新增文件检查。
-    records = git(*command, "--raw", "--no-abbrev", "--no-renames", "--diff-filter=ACMT", "-z")
+    records = read(*command, "--raw", "--no-abbrev", "--no-renames", "--diff-filter=ACMT", "-z")
     fields = iter(records.removesuffix(b"\0").split(b"\0") if records else [])
     seen = set()
     for header, name in zip(fields, fields, strict=True):
         _, mode, _, oid, _ = header.split()
-        if mode != b"160000" and (name, oid) not in seen:
+        if (name, oid) not in seen:
             seen.add((name, oid))
-            yield name, oid
+            yield name, None if mode == b"160000" else oid
 
 
-def check(args):
+def local_terms():
+    local = Path(".local/deny.txt")
+    values = local.read_bytes().splitlines() if local.is_file() else []
+    return [v.strip() for v in values if v.strip() and not v.lstrip().startswith(b"#")]
+
+
+def check(args, reader=None):
+    read = reader or git
     ref = "HEAD"
     if len(args) == 2 and args[0] == "--all":
         if not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", args[1]):
             raise ValueError
         ref = args[1]
         args = ["--all"]
-    local = Path(".local/deny.txt")
-    values = local.read_bytes().splitlines() if local.is_file() else []
-    denied = [v.strip() for v in values if v.strip() and not v.lstrip().startswith(b"#")]
+    denied = local_terms()
     issues = set()
     if args in (["--all"], ["--staged"]):
         history = args == ["--all"]
-        if history and git("rev-parse", "--is-shallow-repository").strip() != b"false":
+        if history and read("rev-parse", "--is-shallow-repository").strip() != b"false":
             raise ValueError
-        for name, oid in files(history, ref):
+        for name, oid in files(history, ref, read):
             path = name.decode("utf-8", "replace")
             if risk(name, denied):
                 issues.add(("已隐藏路径", "路径含敏感信息"))
             elif PRIVATE_PATH.search(path):
                 issues.add((path, "本地配置或敏感文件"))
-            else:
-                kind = risk(git("cat-file", "blob", oid), denied)
-                if kind:
-                    issues.add((path, kind))
-        messages = git("log", "--format=%B", "-z", ref).split(b"\0") if history else []
+            elif oid:
+                size = int(read("cat-file", "-s", oid))
+                if size >= MAX_FILE_BYTES:
+                    issues.add((path, f"超限文件（{size:,} 字节，须小于 {MAX_FILE_BYTES:,} 字节）"))
+                else:
+                    kind = risk(read("cat-file", "blob", oid), denied)
+                    if kind:
+                        issues.add((path, kind))
+        messages = read("log", "--format=%B", "-z", ref).split(b"\0") if history else []
     elif len(args) == 2 and args[0] == "--message":
         messages = [Path(args[1]).read_bytes()]
     else:
@@ -99,7 +110,7 @@ def check(args):
         if kind:
             issues.add(("提交说明", kind))
     for path, kind in sorted(issues):
-        print(f"{path!r} 含有{kind}，请移除后再提交。", file=sys.stderr)
+        print(f"{path!r} 含有{kind}，请移除或缩减后重新暂存。", file=sys.stderr)
     return int(bool(issues))
 
 

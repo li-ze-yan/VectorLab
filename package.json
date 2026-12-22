@@ -1,0 +1,75 @@
+{
+  "name": "vector-lab",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.26.2",
+  "engines": {
+    "node": "24.19.0",
+    "pnpm": "10.26.2"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "commit": "cz",
+    "dev": "node tooling/dev.mjs",
+    "dev:isolated": "node tooling/dev.mjs --temporary",
+    "generate": "node tooling/workspace.mjs generate",
+    "typecheck": "tsc --noEmit && pnpm -r --if-present typecheck",
+    "build": "node tooling/workspace.mjs build",
+    "build:lab": "pnpm --filter @vector-lab/web build:lab",
+    "check:boundaries": "node tooling/boundaries.mjs && pnpm generate && eslint . --max-warnings 0",
+    "lint": "pnpm check:boundaries && stylelint \"apps/web/src/**/*.css\" && node --test tooling/*.test.mjs && knip",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r --if-present test && python3 -B -m unittest discover -s tests -v",
+    "test:integration": "pnpm --filter @vector-lab/api test:integration",
+    "test:e2e": "node tooling/browser.mjs",
+    "changeset": "changeset",
+    "version:plan": "changeset status",
+    "check:packages": "node tooling/package-check.mjs",
+    "check:integration": "python3 -B -m ops.check_integration",
+    "check:ui-version": "python3 -B -m ops.check_ui_version",
+    "check:consume": "node tooling/consume.mjs",
+    "check:supply": "node tooling/supply.mjs",
+    "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:integration && pnpm check:consume && pnpm check:packages && pnpm check:supply",
+    "check:rescan": "node tooling/package-check.mjs --rescan",
+    "version:apply": "node tooling/version.mjs"
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-customizable"
+    },
+    "cz-customizable": {
+      "config": ".cz-config.cjs"
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@changesets/cli": "2.31.1",
+    "@commitlint/cli": "20.5.3",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "@vector-lab/eslint-config": "workspace:*",
+    "@vector-lab/stylelint-config": "workspace:*",
+    "@vector-lab/test-postgres": "workspace:*",
+    "@vector-lab/typescript-config": "workspace:*",
+    "commitizen": "4.3.2",
+    "commitlint-config-cz": "0.13.3",
+    "cz-customizable": "7.5.4",
+    "eslint": "9.39.5",
+    "husky": "9.1.7",
+    "knip": "6.57.0",
+    "lint-staged": "16.4.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "semver": "7.8.6",
+    "spdx-satisfies": "6.0.1",
+    "stylelint": "18.2.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vite": "8.4.5",
+    "yaml": "2.9.1"
+  }
+}

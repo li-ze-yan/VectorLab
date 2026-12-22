@@ -1,0 +1,74 @@
+@import 'tailwindcss' source(none);
+@source './';
+@source '../../../packages/ui/dist';
+
+@theme {
+  --color-canvas: #f6f7fa;
+  --color-surface: #fff;
+  --color-ink: #121927;
+  --color-muted: #526174;
+  --color-accent: #244cde;
+  --color-line: #dbe1eb;
+  --color-positive: #047857;
+  --color-warning: #99420b;
+  --color-negative: #b42334;
+  --color-focus: #1749dc;
+  --font-sans: Inter, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --spacing-gutter: clamp(1rem, 5vw, 5rem);
+  --spacing-scene: clamp(15rem, 53dvh, 38rem);
+  --container-shell: 96rem;
+  --layer-loading: 50;
+}
+
+@layer base {
+  html {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  :where(html, body, main, section, article, aside, nav, div, dialog, [data-scroll-area]):not(
+    :where([role='listbox'], [data-scroll-list])
+  ) {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  :is([role='listbox'], [data-scroll-list]) {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(100 107 119 / 50%) transparent;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    :is([role='listbox'], [data-scroll-list]) {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    :is([role='listbox'], [data-scroll-list])::-webkit-scrollbar {
+      @apply h-1.5 w-1.5 bg-transparent;
+    }
+
+    :is([role='listbox'], [data-scroll-list])::-webkit-scrollbar-thumb {
+      @apply rounded-full bg-gray-500/50;
+    }
+
+    :is([role='listbox'], [data-scroll-list])::-webkit-scrollbar-button {
+      display: none;
+    }
+  }
+
+  :is(button, [role='button'], input:is([type='button'], [type='submit'], [type='reset'])) {
+    @apply cursor-pointer;
+
+    &:is(:disabled, [aria-disabled='true']) {
+      @apply cursor-default;
+    }
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-focus;
+  }
+}

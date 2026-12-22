@@ -1,0 +1,1 @@
+exec python3 -B -m ops.check_push

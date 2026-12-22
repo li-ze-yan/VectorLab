@@ -1,0 +1,85 @@
+{
+  "reviewed": false,
+  "hashes": {
+    ".node-version": "7e8a2fa94951112b894a3dbe3d05efef5e9263741fa49125f0a70f40fedab4cc",
+    "pnpm-lock.yaml": "0af06c6fc70649b785353c501fed05503136da309af08ac6244d8e501c6311bc",
+    "pnpm-workspace.yaml": "0ed166e59972d616485526db4750b34f09d28095de37c879f1cd4c51a4d0f854",
+    "package.json": "395d6d949196b486168ff2928d9ad58cf31d3e15d5e94bc458842e68594172b2",
+    "packages/typescript-config/base.json": "a4ce9e8cc6832f03d9f9ddb6016137d1a62c20d776a584159a2c8d0414794027",
+    "packages/ui/README.md": "2a0473bde97390be985fff76ef0949e443ae88ca735d57c48ce49f3e071db1ae",
+    "packages/ui/CHANGELOG.md": "61eb83999602428858d6e436d114aa18aa2f228681330c69fec93046a333c5a8",
+    "packages/ui/package.json": "89ddcf0ac948f78123a5e2f78e12aa177cdda0e47966404b75d3e439197aa9c6",
+    "packages/ui/src/index.tsx": "c95461a9a55c0e77ad78e7b132d01fcc5b1ad9ecc18b2d3ab6b5f702cd63fc0e",
+    "packages/ui/tsconfig.json": "70d6166b9dda0be0b8a8f3ab0d1cf8d72b1ebcb7b39c6d453cc297c8c6733000",
+    "packages/ui/tsconfig.build.json": "60eb9fb2830390f6c027f985f853ffe21bc14048d6f69e9ce8d7b8895a3d8702",
+    "packages/ui/vite.config.ts": "01497a2e61cb5436668fbe30efa958b7d6ba48269b3bc67434bac437fbcfebb3",
+    "packages/ui/dist/index.js": "f92bda113ca206aa55a279aefb47b2a6029f5a6fd5378689f0a142a1cb1d0b4d",
+    "packages/ui/dist/index.d.ts": "3f1118be00ec4cc2b2c7d4e41d59d99bee4fc7ec4f37c4bbde75e65c715b05ae"
+  },
+  "exposed": ["cn", "Button", "ButtonProps", "spring", "usePrefersReducedMotion"],
+  "grid": {
+    "key": "vector-lab:canvas:shared:grid",
+    "legacy": [
+      {
+        "version": 0,
+        "state": {
+          "visible": false
+        }
+      },
+      {
+        "version": 1,
+        "state": {
+          "grid": false
+        }
+      }
+    ]
+  },
+  "legacyCalls": [
+    "00a592526eaae24fdba5235898a0d951547175bdf971661f390f534a59bc319f",
+    "05a21cdf72c9a23f173545da84f6371a944ed3827874e494fabb29bb206d198c",
+    "079ed1d1013324467dfe10bf6772ff3d339c1aa891eb3029e047a33353de77cb",
+    "124893a75c1e2dbe3be2ec87904087c7e36427a7782d9975789c5c224e23e569",
+    "135e4056198f581bbb4bc741f15797da9ff2ce42c93dd554929b37a28d9dd5ae",
+    "163100861b7be2b57b0f4441080445e968d5d2f32c1d8f6f34a82341d439b927",
+    "1b3048b08349840884c27b7cba7745a90284c115dce62b6aa8812c905bef0489",
+    "21cedfb0d8b9b399678e304417cba819218546e281c85198a49655d167084095",
+    "23439fe5efa9cfd7785268281be78a31ca409a20fd3b4cc08372e5dd9f4b68d2",
+    "2a87c9385ca6479f3ca0744fb8ccabc1ce39818cdb84facb4b6603841ea3d287",
+    "37f18e3e393a1315e5a32bb417c9b0cf93d06b0339e025f231499f11ab73b492",
+    "38f241e7c0614bdc6125da2c35edbcf34833ea1334977ccb5ff9bd434211da30",
+    "39031a30c70207df38158d7f0c53625b3c962f669a80b4c450b3d92e155c42af",
+    "3a873a9333491c7942b1af6689a35bd5df22de68a876b53515ccb64686579ec5",
+    "413ae3ec5aaf1a9496717c818c1f5e6a46c78b02dc18cd04c2a31bf810b5f7fd",
+    "458c6fd47bc47b0639a2ac3fc2c4def304012e18cf3cd77c21a4298f046936c7",
+    "62dc151c28e2d7566bea08aeac5fd09da387aef056a5640f95a3bfeb5575b937",
+    "64eaa2bbd90bde1ba9b031f7e5fb4159b8c66d05a700830f435a01002dd71344",
+    "746c05ecb77f60fc2315c79f7b43c47022a61e98f0c06296e2169d514b66c5e3",
+    "748d5bde548cf7109ecd73ad6b86522a86195624a4a89695ead538b5067a3de6",
+    "7dda73f0aeb5590c623df205587b5e723a1468bee9a63a0c3308505b732ca3ad",
+    "90422d44d650a16bcd64830a1524bb9075d0fba0e79ab82d5f81ed7a70585e9f",
+    "914fe35b7b546e127bac5e366f636576db680436884827d635e3ce7bc7d0b01d",
+    "94f5b983ab7a6902be9f1c7865dbd96b64c14eb2e3d570ec45b4dbd98470959e",
+    "974fbc0d435daa1c1151fb1f834432bb7ed67e20fa5deae9097ef717e0d89f88",
+    "97a0959a0bb0021b270347a8352cd51bd071bdedb03e07ef2e4f4067c84dd142",
+    "a19053a77de5eef4d24adb7bea396c8086836831e7e575780686e3482ed3b739",
+    "a2bab56caba951623153e7e6b1b0d6d612d8fbde101607412b657411661dc4e4",
+    "a4f693f0874ad737de0ba53b935d58c9d0011bf1a920524fedb8c01ea6260259",
+    "c66ab44627f9a80080c8d750e1d56683420bf19945d51389131b4e0aece17cbe",
+    "c74c2cd3794efab4d9ddeea60b728833769f87e3bd074850d87925716048c29e",
+    "c9048689f0effa187c6602feb6f29715cf4593a05d00af558d6cadd41cb34cda",
+    "c9dc6db32b5a5f05112379b206e2bfd19bcf5c4bfead8e5c70a0244300455fe9",
+    "cb145e2859826e4efa7e944571448367402f027938752c90dd19fb1d300d64ca",
+    "cf87fcc292a19f9dfd0900f4f98dcd760602a54e95ffcbe3c7a1b30acaf4f9ce",
+    "ed46dd964aeedbdba36d3eaee6cd7f0eded0d713d166a31ead1fdceffa48a84a",
+    "ed4b5d3db37081acbbf134a7bef241b2053def3dce9d20fdd42af19145d958e2",
+    "f10bd3ea5e7da47c73e2559f6163af0dae6859758d6e52522f58343417ddf0fe",
+    "f4287930880767ba36432f84d2c9bdf4cf18075a3591825553c8283ff5aa3462",
+    "fb753a663dc870cbb8da65f01d875dfd399900361c763e1ef748d42227c4708e",
+    "fcea0afb103feabb6b84812a75be57a1cf68991e0adadc9e14810e37827554ad"
+  ],
+  "probes": {
+    "twoObserversSameContext": 1,
+    "sameObserversPlusSecondContext": 2,
+    "failureThenRetry": 2
+  }
+}

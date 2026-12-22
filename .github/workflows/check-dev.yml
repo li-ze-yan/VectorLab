@@ -1,19 +1,87 @@
-name: 测试分支提交检查
-on:
+name: 工作区全量验证
+'on':
   push:
     branches: [dev]
+  workflow_call:
 permissions:
   contents: read
+env:
+  HUSKY: '0'
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  workspace:
+    name: workspace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: 检查全部提交说明与隐私
+        run: python3 -B -m ops.check_push --ci "$GITHUB_SHA"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: 准备隔离测试环境
         run: |
-          python3 -B ops/check_commit.py --all
-          python3 -B ops/check_privacy.py --all
+          set -euo pipefail
+          if [[ ! -x /usr/lib/postgresql/17/bin/initdb ]]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-common
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+            sudo apt-get install -y postgresql-17
+          fi
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          echo "PG_BIN=/usr/lib/postgresql/17/bin" >> "$GITHUB_ENV"
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm exec playwright install --with-deps chromium firefox webkit
+          sudo apt-get install -y fonts-noto-cjk
+      - name: 工作区、真实数据库、供应链与独立消费
+        env:
+          REVIEWED_CONTRACT_SHA: ${{ vars.REVIEWED_CONTRACT_SHA }}
+        run: pnpm verify
+      - name: 浏览器回归
+        env:
+          REVIEWED_POLICY_SHA: ${{ vars.REVIEWED_POLICY_SHA }}
+        run: pnpm test:e2e
+      - name: 检查受管理文件未被自动改写
+        run: git diff --exit-code --quiet HEAD
+
+  compatibility:
+    name: compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BASELINE: ${{ vars.REVIEWED_CONTRACT_SHA }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: 独立核对受审契约与迁移历史
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm generate
+          if [[ -z "$BASELINE" && "$GITHUB_REF" == refs/heads/dev ]]; then
+            # Check every parent, including the second parent of a merge.
+            export GIT_NO_REPLACE_OBJECTS=1
+            [[ "$(git rev-parse --is-shallow-repository)" == false ]] || exit 1
+            prior=$(git rev-list --full-history -1 "$GITHUB_SHA^@" -- apps/api/openapi.json apps/api/prisma/migrations)
+            if [[ -n "$prior" ]]; then
+              echo "::error::已有契约或迁移历史，必须配置独立受审基准。"
+              exit 1
+            fi
+            echo "::warning::首版契约与迁移清单仅为候选，未取得独立基准，禁止放行。"
+            exit 0
+          fi
+          [[ "$BASELINE" =~ ^[0-9a-f]{40}$ && "$BASELINE" != "$GITHUB_SHA" ]] || exit 1
+          git merge-base --is-ancestor "$BASELINE" "$GITHUB_SHA"
+          pnpm --filter @vector-lab/api contract:compat "$BASELINE"

@@ -1,2 +1,2 @@
 #!/bin/sh
-exec python3 -B ops/check_privacy.py --staged
+exec sh .husky/pre-commit

@@ -1,0 +1,5 @@
+{
+  "extends": "@vector-lab/typescript-config/base.json",
+  "compilerOptions": { "module": "NodeNext", "moduleResolution": "NodeNext", "types": ["node"] },
+  "include": ["src", "test"]
+}

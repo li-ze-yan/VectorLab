@@ -1,6 +1,5 @@
 """Exercise the real builder, archive format, HTTP checks and recovery together."""
 
-import hashlib
 from http.client import HTTPConnection
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 import io
@@ -12,7 +11,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from ops.release import ReleaseError, ReleaseStore, check_http
+from ops.release import ReleaseError, ReleaseStore, check_http, package_static
 
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -60,8 +59,8 @@ class ProductionTests(unittest.TestCase):
         def publish(sha):
             output = root / sha
             subprocess.run([sys.executable, PROJECT / "ops/build.py", sha, output], check=True)
-            data = subprocess.check_output(["tar", "-czf", "-", "-C", output, "."])
-            store.deploy(sha, hashlib.sha256(data).hexdigest(), io.BytesIO(data))
+            data, digest = package_static(output, sha)
+            store.deploy(sha, digest, io.BytesIO(data))
 
         publish(old)
         with self.assertRaisesRegex(ReleaseError, "503"):

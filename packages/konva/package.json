@@ -1,0 +1,38 @@
+{
+  "name": "@vector-lab/konva",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "konva": "10.14.0",
+    "react-konva": "19.3.2"
+  },
+  "dependencies": {
+    "@vector-lab/hooks": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vector-lab/typescript-config": "workspace:*",
+    "konva": "10.14.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-konva": "19.3.2",
+    "vite": "8.4.5",
+    "vitest": "4.1.12"
+  }
+}
