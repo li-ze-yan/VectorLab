@@ -25,6 +25,12 @@ class VisualGate(unittest.TestCase):
                       motion="reduce", sha256="a"*64)
         digest = record["sha256"]
         self.assertEqual(screen_metadata(record, "mobile", digest)["theme"], "light")
+        dark = {**record, "theme": "dark", "viewport": [1440, 900]}
+        self.assertEqual(screen_metadata(dark, "readingdark", digest)["theme"], "dark")
+        self.assertEqual(screen_metadata(record, "compactlight", digest)["theme"], "light")
+        for wrong in ("readinglight", "panellight", "compactdark", "mobile"):
+            with self.assertRaises(ValueError):
+                screen_metadata(dark, wrong, digest)
         for bad in [dict(viewport=[1280, 800]), dict(sha256="b"*64), dict(theme="dark"),
                     dict(dpr=True), dict(motion="no-preference"), dict(fonts=0)]:
             with self.assertRaises(ValueError):

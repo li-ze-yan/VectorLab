@@ -8,5 +8,13 @@ export function classifyFailure(error: unknown) {
 
 // 只有应用入口持有目标和传输选项，业务层收到的端点已经完成绑定。
 export function bindTransport(options: ApiClientOptions = {}) {
-  return createApiClient(options)
+  if (options.baseUrl) return createApiClient(options)
+  const send = options.fetch ?? globalThis.fetch
+  return createApiClient({
+    ...options,
+    fetch: (input, init) =>
+      input === '/api/health/live' || input === '/api/health/ready'
+        ? send(input, { ...init, credentials: 'omit' })
+        : send(input, init),
+  })
 }

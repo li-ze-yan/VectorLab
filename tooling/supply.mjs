@@ -23,7 +23,7 @@ import {
 } from './package-consumer.mjs'
 
 // 只允许核对事先逐项确认可公开的 npm 名称、版本、完整性值。升级流程见 docs/SUPPLY.md。
-const publicInventory = '5bbee91b606728d6b5f70718e2451106e4580463a8cfcf70de012de46d00cac4'
+const publicInventory = '3510deddded8af07cc57a0c45b884ef52fb5fdc3d99cc3ab2a6d05e7a92aa768'
 const scripts = {
   '@prisma/engines@7.10.1': [
     'postinstall',

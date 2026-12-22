@@ -2,8 +2,9 @@
   "extends": "@vector-lab/typescript-config/base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
     "types": ["vite/client", "node", "react", "react-dom"],
     "noEmit": true
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "tests", "scripts/docs-build", "vite.config.ts", "vitest.config.ts"]
 }

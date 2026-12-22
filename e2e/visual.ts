@@ -62,22 +62,32 @@ test('窄屏键盘顺序、短视口重排与安全区内可操作性', async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await ready(page)
+  const controls = [
+    page.getByRole('link', { name: 'Vector Lab 首页', exact: true }),
+    page.getByRole('link', { name: '文档', exact: true }),
+    page.getByRole('button', { name: /^外观/ }),
+    page.getByRole('button', { name: '重新检查' }),
+    page.locator('footer a[href="/version.txt"]'),
+  ]
   if (browserName === 'chromium') {
     const protocol = await page.context().newCDPSession(page)
     await protocol.send('Emulation.setSafeAreaInsetsOverride', {
       insets: { left: 44, right: 40, top: 34, bottom: 20 },
     })
-    await expect
-      .poll(async () => (await page.locator('header').boundingBox())!.x)
-      .toBeGreaterThanOrEqual(44)
-    const header = (await page.locator('header').boundingBox())!
-    expect(header.y).toBeGreaterThanOrEqual(34)
-    expect(header.x + header.width).toBeLessThanOrEqual(350)
+    // 顶栏背景铺满视口，逐个检查可操作内容是否避开刘海与底部安全区。
+    await expect.poll(async () => (await controls[0].boundingBox())?.x).toBeGreaterThanOrEqual(44)
+    for (const target of controls) {
+      await expect(target).toBeVisible()
+      const rect = (await target.boundingBox())!
+      expect(rect.x).toBeGreaterThanOrEqual(44)
+      expect(rect.y).toBeGreaterThanOrEqual(34)
+      expect(rect.x + rect.width).toBeLessThanOrEqual(350)
+      expect(rect.y + rect.height).toBeLessThanOrEqual(824)
+    }
   }
   // WebKit defaults to skipping links for Tab on macOS. Use its all-controls shortcut.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
-  for (const selector of ['header a', 'main button', 'footer a']) {
-    const target = page.locator(selector)
+  for (const target of controls) {
     await page.keyboard.press(tab)
     await expect(target).toBeFocused()
     for (const height of [320, 640]) {

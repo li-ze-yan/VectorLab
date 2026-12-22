@@ -3,6 +3,9 @@
   const element = document.getElementById('global-loading')
   const notice = document.getElementById('startup-failure')
   if (!element || !notice || window.vectorLoading) return
+  const frame = element.firstElementChild
+  const shade = element.lastElementChild
+  if (!frame || !shade || frame === shade) return
   const media = window.matchMedia('(prefers-reduced-motion: reduce)')
   const now = () => performance.now()
   const mark = (name) => performance.mark('vector:' + name)
@@ -49,8 +52,7 @@
   // A native modal makes the rest of the document inert, even a popover
   // painted above it. Keep a live region inside the focused dialog.
   function protectFocus() {
-    const frame = element.firstElementChild
-    const badge = frame?.firstElementChild
+    const badge = frame.firstElementChild
     if (element.hidden || !badge) return
     const active = document.activeElement
     const modal = active?.closest('dialog[open]')
@@ -108,10 +110,17 @@
     window.visualViewport?.removeEventListener('scroll', positionBadge)
     modalStatus?.remove()
     modalStatus = null
-    if (element.firstElementChild) delete element.firstElementChild.dataset.placement
+    delete frame.dataset.placement
     element.hidePopover?.()
     element.hidden = true
     mark('hidden')
+  }
+
+  // Keep both the label and its backing opaque, even during a reversal.
+  function paint(value) {
+    opacity = Math.max(0, Math.min(1, value))
+    shade.style.opacity = String(opacity)
+    frame.style.visibility = opacity > 0 ? 'visible' : 'hidden'
   }
 
   function fade(to) {
@@ -119,8 +128,7 @@
     stop?.()
     const apply = (value) => {
       if (id !== transition) return
-      opacity = value
-      element.style.opacity = String(value)
+      paint(value)
       if (to && since === null && value > 0) {
         updateClock()
         if (!waiting) settle()
@@ -144,7 +152,7 @@
     }
     phase = 'visible'
     announced = false
-    element.style.opacity = String(opacity)
+    paint(opacity)
     element.hidden = false
     raise()
     positionBadge()

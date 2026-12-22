@@ -17,7 +17,14 @@ const tick = (time: number) => vi.advanceTimersByTime(time)
 // Run the actual classic script without React. It must survive a blocked application bundle.
 function mount({ arrival = 0, hidden = false } = {}) {
   tick(arrival)
-  const overlay = { hidden: true, style: { opacity: '' } }
+  const shade = { style: { opacity: '' } }
+  const frame = { style: { visibility: '' }, dataset: {} }
+  const overlay = {
+    hidden: true,
+    style: { opacity: '' },
+    firstElementChild: frame,
+    lastElementChild: shade,
+  }
   const notice = { hidden: true }
   const media = Object.assign(new EventTarget(), { matches: false })
   const document = Object.assign(new EventTarget(), {
@@ -59,6 +66,8 @@ function mount({ arrival = 0, hidden = false } = {}) {
   }
   return {
     overlay,
+    shade,
+    frame,
     notice,
     control,
     runs,
@@ -104,11 +113,14 @@ it('首字节等待算入 200 毫秒，接管沿用预渲染节点与计时，�
   tick(1)
   expect(app.overlay.hidden).toBe(false)
   expect(app.marks.filter((name) => name === 'vector:hydrated')).toHaveLength(1)
-  expect(app.overlay.style.opacity).toBe('0')
+  expect(app.shade.style.opacity).toBe('0')
+  expect(app.frame.style.visibility).toBe('hidden')
   tick(300)
   expect(app.marks).not.toContain('vector:shown')
   app.control.finish(1)
   app.runs[0].apply(0.2)
+  expect(app.frame.style.visibility).toBe('visible')
+  expect(app.overlay.style.opacity).toBe('')
   expect(app.marks).toContain('vector:shown')
   tick(599)
   expect(app.runs).toHaveLength(1)
@@ -176,7 +188,7 @@ it('连续导航只接受最新结果，退出途中原地反向，完全退出�
   expect(app.overlay.hidden).toBe(false)
   app.reduce()
   expect(app.runs[1].stop).toHaveBeenCalledOnce()
-  expect(app.overlay.style.opacity).toBe('1')
+  expect(app.shade.style.opacity).toBe('1')
   app.control.finish(last)
   expect(app.overlay.hidden).toBe(true)
   app.control.begin()
@@ -199,7 +211,8 @@ it.each(['enter', 'exit'])('减动中止 %s，停止动效并清除迟到更新'
   app.reduce()
   expect(interrupted.stop).toHaveBeenCalled()
   interrupted.apply(0.4)
-  expect(app.overlay.style.opacity).toBe(stage === 'exit' ? '0' : '1')
+  expect(app.shade.style.opacity).toBe(stage === 'exit' ? '0' : '1')
+  expect(app.frame.style.visibility).toBe(stage === 'exit' ? 'hidden' : 'visible')
   expect(app.overlay.hidden).toBe(stage === 'exit')
 })
 

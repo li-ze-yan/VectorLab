@@ -34,7 +34,7 @@ function Status({
     if (last.current === state) return
     last.current = state
     if (reduced) return
-    const playback = animate(heading.current, { opacity: [0.7, 1], y: [3, 0] }, spring)
+    const playback = animate(heading.current, { y: [3, 0] }, spring)
     return () => playback.complete()
   }, [state, reduced, heading, animate])
   return (
@@ -83,7 +83,10 @@ function Retry({ busy, label, run }: { busy: boolean; label: string; run: () => 
     <Button
       busy={busy}
       onClick={run}
-      className={cn('rounded-full bg-accent px-5 py-3 text-white', !busy && 'hover:bg-blue-800')}
+      className={cn(
+        'rounded-full bg-accent px-5 py-3 text-on-accent focus-visible:outline-focus',
+        !busy && 'hover:bg-accent-hover',
+      )}
     >
       <motion.svg
         aria-hidden="true"
@@ -109,12 +112,16 @@ export function Problem({ status }: { status: 404 | 500 }) {
     <Status state={status}>
       <Link
         to="/"
-        className="inline-flex min-h-11 items-center rounded-full bg-accent px-6 text-sm font-semibold text-white hover:bg-blue-800"
+        className="inline-flex min-h-11 items-center rounded-full bg-accent px-6 text-sm font-semibold text-on-accent hover:bg-accent-hover"
       >
         返回首页
       </Link>
       {status === 500 && (
-        <Button variant="outline" className="rounded-full" onClick={() => location.reload()}>
+        <Button
+          variant="outline"
+          className="rounded-full border-control bg-surface text-ink hover:bg-selected focus-visible:outline-focus"
+          onClick={() => location.reload()}
+        >
           重新加载
         </Button>
       )}

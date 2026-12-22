@@ -13,8 +13,8 @@ export const polygons = [
 export async function openCanvas(): Promise<Engine<CanvasState>> {
   const Canvas = await loadCanvas()
   const style = getComputedStyle(document.documentElement)
-  const accent = style.getPropertyValue('--color-accent').trim()
-  const gridColor = style.getPropertyValue('--color-line').trim()
+  const accent = style.getPropertyValue('--light-accent').trim()
+  const gridColor = style.getPropertyValue('--light-line').trim()
   return {
     View: (props) => (
       <Canvas
@@ -22,8 +22,8 @@ export async function openCanvas(): Promise<Engine<CanvasState>> {
         polygons={polygons}
         accent={accent}
         gridColor={gridColor}
-        frameClass="h-full cursor-grab touch-none"
-        draggingClass="h-full cursor-grabbing touch-none"
+        frameClass="h-full cursor-grab touch-none bg-(--light-surface)"
+        draggingClass="h-full cursor-grabbing touch-none bg-(--light-surface)"
       />
     ),
     step: (state, x, y) => move(state, x * 12, y * 12),

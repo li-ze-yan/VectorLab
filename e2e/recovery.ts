@@ -19,11 +19,31 @@ async function listen(server: Server) {
 test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和重新导航', async ({ page }) => {
   const token = randomUUID()
   const calls: string[] = []
+  const marker = randomUUID()
+  const updatedAt = Date.now()
+  const cookie = {
+    name: 'vector-lab-web-theme',
+    value: encodeURIComponent(
+      JSON.stringify({
+        version: 1,
+        data: { theme: 'dark' },
+        updatedAt,
+        expiresAt: updatedAt + 86400000,
+        marker,
+      }),
+    ),
+  }
+  let exposed = false
   let status = 200
   let delay = 0
   const upstream = createServer(async (req, res) => {
+    exposed ||= req.headers.cookie !== undefined || JSON.stringify(req.headers).includes(marker)
     const id = 'request-' + (calls.length + 1)
-    calls.push(req.headers['x-ssr-token'] === token ? 'SSR' : 'browser')
+    const internal = req.headers['x-ssr-token']
+    const client = req.headers['x-client-id']
+    if (internal === token && client) calls.push('SSR')
+    else if (internal === undefined && client === undefined) calls.push('browser')
+    else calls.push('unexpected identity')
     const code = status
     if (delay) await wait(delay)
     if (res.destroyed) return
@@ -53,9 +73,18 @@ test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和
       SSR_TOKEN: token,
       NODE_ENV: 'production',
     },
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
+  for (const stream of [web.stdout, web.stderr]) {
+    let tail = ''
+    stream.setEncoding('utf8').on('data', (chunk: string) => {
+      const text = tail + chunk
+      exposed ||= text.includes(marker)
+      tail = text.slice(1 - marker.length)
+    })
+  }
   try {
+    await page.context().addCookies([{ ...cookie, url: origin }])
     await expect
       .poll(async () => {
         try {
@@ -69,7 +98,9 @@ test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和
       .toContain('must-revalidate')
     const checkDocument = async (code: number) => {
       const response = await page.goto(origin)
+      expect((await response!.request().headerValue('cookie'))?.includes(marker)).toBe(true)
       expect(response?.status()).toBe(code)
+      expect(JSON.stringify(response!.headers()).includes(marker)).toBe(false)
       expect(response?.headers()['cache-control']).toBe('no-store')
       expect(response?.headers()['content-security-policy']).not.toMatch(/unsafe-|blob:/)
       expect(
@@ -82,6 +113,7 @@ test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和
       const html = await response!.text()
       for (const value of [
         token,
+        marker,
         endpoint,
         'private-fixture',
         'readiness',
@@ -90,6 +122,7 @@ test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和
       ])
         expect(html.includes(value)).toBe(false)
       await ready(page)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
       await page.evaluate(() => {
         window.dispatchEvent(new Event('focus'))
         window.dispatchEvent(new Event('online'))
@@ -111,7 +144,9 @@ test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和
     await page.getByRole('button', { name: '重试' }).evaluate((button) => {
       for (let i = 0; i < 3; i++) (button as HTMLButtonElement).click()
     })
-    expect((await response).headers()['cache-control']).toBe('no-store')
+    const retry = await response
+    expect(retry.headers()['cache-control']).toBe('no-store')
+    expect(await retry.request().headerValue('cookie')).toBeNull()
     await expect(page.locator('h1')).toHaveText('服务运行正常')
     expect(calls).toEqual(['SSR', 'SSR', 'browser'])
     status = 503
@@ -126,7 +161,7 @@ test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和
     await ready(page)
     expect(calls).toHaveLength(4)
     status = 200
-    await page.getByText('返回首页').click()
+    await page.getByRole('main').getByRole('link', { name: '返回首页', exact: true }).click()
     await expect(page.locator('h1')).toHaveText('正在检查服务')
     await expect(page.locator('h1')).toHaveText('服务运行正常')
     expect(calls).toHaveLength(5)
@@ -135,11 +170,40 @@ test('同一浏览器真实 503 接管、超时、显式重试、历史恢复和
     delay = 0
     await checkDocument(200)
     expect(calls).toEqual(['SSR', 'SSR', 'browser', 'browser', 'browser', 'SSR', 'SSR'])
+    // 直达入口会带上站点 Cookie，实际代理出站仍须隔离，成功和故障都不能缓存或回显。
+    for (status of [200, 503]) {
+      for (const path of ['/api/health/live', '/api/health/ready']) {
+        for (const method of ['GET', 'HEAD']) {
+          for (const include of [true, false]) {
+            const before = calls.length
+            const probe = await fetch(origin + path, {
+              method,
+              headers: include ? { Cookie: cookie.name + '=' + cookie.value } : {},
+            })
+            expect(probe.status).toBe(status)
+            expect(probe.headers.get('cache-control')).toBe('no-store')
+            expect(probe.headers.get('x-content-type-options')).toBe('nosniff')
+            expect(probe.headers.get('content-type')).toContain('application/json')
+            expect(JSON.stringify([...probe.headers]).includes(marker)).toBe(false)
+            const body = await probe.text()
+            expect(body.includes(marker)).toBe(false)
+            if (method === 'HEAD') expect(body).toBe('')
+            else expect(JSON.parse(body).status).toBe(status === 200 ? 'ok' : 'unavailable')
+            expect(calls.slice(before)).toEqual(['browser'])
+          }
+        }
+      }
+    }
   } finally {
-    web.kill()
+    if (web.exitCode === null && !web.signalCode) {
+      const exited = once(web, 'close')
+      web.kill()
+      await exited
+    }
     upstream.closeAllConnections()
     upstream.close()
   }
+  expect(exposed).toBe(false)
 })
 
 test('检查期间离线并恢复历史页，终止旧请求并保留手动重试', async ({ page, context }) => {

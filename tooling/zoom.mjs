@@ -100,10 +100,55 @@ export async function checkZoom(base, executablePath) {
       () => document.documentElement.dataset.fromHistory === 'true',
     )
     assert.equal(rechecks, persisted ? 1 : 0)
+    await page.goto(base + '/docs/viewport')
+    await page.locator('[data-article] h1').waitFor()
+    await page.locator('#global-loading').waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: /^外观/ }).click()
+    const choice = page.getByRole('radio', { name: '浅色' })
+    await choice.focus()
+    const reading = []
+    for (const factor of [1, 1.25, 1.5, 2, 4, 1]) {
+      await worker.evaluate(async (value) => {
+        const [tab] = await chrome.tabs.query({ active: true })
+        await chrome.tabs.setZoom(tab.id, value)
+      }, factor)
+      await page.waitForFunction((value) => Math.abs(devicePixelRatio - value) < 0.01, factor, {
+        timeout: 3500,
+      })
+      await page.waitForFunction(
+        () => {
+          const option = document.activeElement
+          if (option?.getAttribute('role') !== 'radio') return false
+          const box = option.getBoundingClientRect()
+          return option.contains(
+            document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+          )
+        },
+        null,
+        { timeout: 3500 },
+      )
+      const details = await choice.evaluate((node) => ({
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        focused: node === document.activeElement,
+        width: innerWidth,
+        height: innerHeight,
+        panels: document.querySelectorAll('[data-appearance-panel]').length,
+      }))
+      assert.equal(details.overflow, 0)
+      assert.equal(details.panels, 1)
+      assert.ok(details.focused)
+      reading.push({ factor, ...details })
+    }
+    await page.keyboard.press('Escape')
     writeFileSync(
       'reports/zoom-page.json',
       JSON.stringify(
-        { browser: context.browser().version(), samples, history: { persisted, rechecks } },
+        {
+          browser: context.browser().version(),
+          samples,
+          reading,
+          history: { persisted, rechecks },
+        },
         null,
         2,
       ) + '\n',

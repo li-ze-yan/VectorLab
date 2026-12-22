@@ -11,7 +11,7 @@ afterEach(() => {
 it('遮罩避开键盘焦点，在当前模态内播报，退出时清理播报且不移焦', () => {
   vi.useFakeTimers()
   document.body.innerHTML = `
-    <div id="global-loading" hidden><div><span>正在加载…</span></div></div>
+    <div id="global-loading" hidden><div><span>正在加载…</span></div><div data-loading-shade></div></div>
     <div id="startup-failure" hidden></div>
     <dialog><button>确定</button></dialog>`
   const first = document.querySelector('dialog')!

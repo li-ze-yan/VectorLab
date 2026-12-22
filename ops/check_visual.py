@@ -12,11 +12,17 @@ import zlib
 from .check_privacy import risk, local_terms, git
 
 
-SCREENS = ("home", "mobile", "404", "500", "503", "loading", "long", "disabled")
+CORE = dict(zip(("home", "mobile", "404", "500", "503", "loading", "long", "disabled"),
+                ("健康页", "移动首屏", "未找到", "页面错误", "服务不可用", "加载中", "长文本", "忙碌按钮")))
+READING = {scene + scheme: title + " · " + name
+           for scene, title in (("reading", "文档阅读"), ("panel", "文档外观"), ("compact", "窄屏外观"))
+           for scheme, name in (("light", "浅色"), ("dark", "深色"))}
+SCREENS = tuple(CORE) + tuple(READING)
 
 
 BROWSERS = ('chromium', 'firefox', 'webkit')
-VIEWS = {"desktop": [1280, 800], "mobile": [390, 844], "compact": [320, 480]}
+VIEWS = {"desktop": [1280, 800], "mobile": [390, 844], "compact": [320, 480],
+         "reading": [1440, 900]}
 SHOTS = {f"{browser}-{scene}" for browser in BROWSERS
          for scene in ("home", "mobile", "404", "500", "canvas", "model")}
 SHOTS.update("chromium-" + scene for scene in SCREENS)
@@ -125,7 +131,10 @@ def image_digest(data, viewport=None):
 def screen_metadata(record, scene, digest):
     viewport = VIEWS["compact" if scene in ("long", "disabled")
                      else "mobile" if scene == "mobile" else "desktop"]
-    expected = {"platform": sys.platform, "viewport": viewport, "theme": "light", "locale": "zh-CN",
+    if scene in READING:
+        viewport = VIEWS["mobile" if scene.startswith("compact") else "reading"]
+    theme = "dark" if scene in READING and scene.endswith("dark") else "light"
+    expected = {"platform": sys.platform, "viewport": viewport, "theme": theme, "locale": "zh-CN",
                 "timezone": "UTC", "dpr": 1, "motion": "reduce", "sha256": digest}
     if (any(record.get(k) != v or type(record[k]) is not type(v) for k, v in expected.items())
             or not all(record.get(k) for k in ("release", "browser", "arch", "fonts"))):
@@ -189,6 +198,8 @@ def check():
         if browser == "chromium":
             record = metadata(shot + ".screen.json")
             measured = screen_metadata(record, scene, hashlib.sha256(data).hexdigest())
+            # 配色逐场景核验，其他设备、字体与浏览器条件仍须整轮一致。
+            measured.pop("theme")
             digest = image_digest(data, record["viewport"])
             if environment is not None and measured != environment:
                 raise ValueError("同轮截图环境不同")
@@ -204,8 +215,7 @@ def check():
     save("visual-candidate.json", candidate)
     lines = ["# 界面复核候选", "", "本机验证，不表示批准。亮色遮挡处为动态构建号或请求编号。",
              "环境和逐图摘要见[候选记录](visual-candidate.json)。", ""]
-    for scene, title in zip(SCREENS, ("健康页", "移动首屏", "未找到", "页面错误", "服务不可用",
-                                      "加载中", "长文本", "忙碌按钮")):
+    for scene, title in {**CORE, **READING}.items():
         lines.extend([f"## {title}", "", f"![{title}](chromium-{scene}.png)", ""])
     save("visual-review.md", "\n".join(lines).encode())
     baseline = trusted_baseline(path, os.environ.get("REVIEWED_POLICY_SHA"), current["sha"])

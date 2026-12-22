@@ -1,0 +1,24 @@
+<svg viewBox="0 0 640 312">
+  <title>向量 OP 的两个分量</title>
+  <g stroke="currentColor" fill="none" stroke-width="1">
+    <path opacity=".12" d="M20 32H620M20 80H620M20 128H620M20 176H620M20 224H620M20 272H620M32 20V292M80 20V292M128 20V292M176 20V292M224 20V292M272 20V292M320 20V292M368 20V292M416 20V292M464 20V292M512 20V292M560 20V292M608 20V292"/>
+    <path d="M55 80H577L569 76M577 80L569 84M176 36V268L172 260M176 268L180 260" opacity=".72"/>
+    <path stroke-dasharray="5 5" d="M176 176H368V80"/>
+    <path d="M176 80L368 176" stroke-width="2.5"/>
+  </g>
+  <g fill="currentColor">
+    <path d="M368 176L356 163L355 169L350 173Z"/>
+    <circle cx="176" cy="80" r="4"/>
+    <circle cx="368" cy="176" r="4"/>
+    <circle cx="368" cy="80" r="3"/>
+    <circle cx="176" cy="176" r="3"/>
+    <g font-size="17" font-family="monospace">
+      <text x="152" y="68">O</text>
+      <text x="589" y="86">x</text>
+      <text x="171" y="288">y</text>
+      <text x="363" y="65">4</text>
+      <text x="150" y="182">2</text>
+      <text x="385" y="184">P (4, 2)</text>
+    </g>
+  </g>
+</svg>

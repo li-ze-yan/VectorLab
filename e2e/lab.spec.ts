@@ -1,5 +1,6 @@
 import { capture } from './capture'
 import './navigation'
+import './docs-reading'
 import './interaction'
 import './chunks'
 import './resources'

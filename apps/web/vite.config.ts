@@ -1,10 +1,14 @@
 import { execFileSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, normalizePath, type Plugin } from 'vite'
 import metadata from './package.json' with { type: 'json' }
+import { docsMarkdown } from './scripts/docs-build/plugin.ts'
+import { particleManifest } from './scripts/particles.ts'
 
 // Start has already matched routes to browser assets by the time it generates this virtual module.
 // Its source filenames are for diagnostics only. Never embed the developer's absolute path.
@@ -18,10 +22,21 @@ function portableManifest(navigationTest: boolean): Plugin {
       if (!id.includes('tanstack-start-manifest:')) return
       return code.replaceAll(directory, './')
     },
+    // Vite 在 generateBundle 末尾仍会重写异步分包的依赖列表，需对最终代码取摘要。
+    writeBundle(options, output) {
+      const chunks = Object.values(output).filter((asset) => asset.type === 'chunk')
+      const particles = particleManifest(chunks, this.environment.name === 'client')
+      if (particles) {
+        if (!options.dir) this.error('缺少客户端构建目录')
+        const folder = join(options.dir, '.vite')
+        mkdirSync(folder, { recursive: true })
+        writeFileSync(join(folder, 'docs-particles.json'), JSON.stringify(particles))
+      }
+    },
     generateBundle(_, output) {
-      if (navigationTest) {
-        // 专用构建仅输出可公开的分包文件名，Vite 默认清单会写入本机绝对路径。
+      if (navigationTest && this.environment.name === 'client') {
         const chunks = Object.values(output).filter((asset) => asset.type === 'chunk')
+        // 专用构建仅输出可公开的分包文件名，Vite 默认清单会写入本机绝对路径。
         const required = chunks.find(
           (chunk) => chunk.isDynamicEntry && chunk.facadeModuleId?.endsWith('/RequiredPage.ts'),
         )
@@ -68,7 +83,13 @@ export default defineConfig(({ command, mode }) => {
   const lab = command === 'serve' || mode === 'lab'
   if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision)) throw new Error('需要完整的构建提交号')
   return {
-    plugins: [tailwindcss(), tanstackStart(), react(), portableManifest(mode === 'lab')],
+    plugins: [
+      docsMarkdown(),
+      tailwindcss(),
+      tanstackStart(),
+      react(),
+      portableManifest(mode === 'lab'),
+    ],
     // Remove the import edge before Vite discovers model assets.
     resolve: {
       alias:

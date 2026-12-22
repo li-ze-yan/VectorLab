@@ -2,9 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import css from '../styles.css?url'
 
 // 首屏渲染本身已损坏，恢复界面不再执行失败的路由树或接管脚本。
-export function failureDocument() {
+export function failureDocument(theme?: 'light' | 'dark') {
   const html = renderToStaticMarkup(
-    <html lang="zh-CN">
+    <html lang="zh-CN" data-theme={theme}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

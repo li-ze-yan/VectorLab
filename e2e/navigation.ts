@@ -330,6 +330,13 @@ test.describe('真实异常', () => {
     test(label + '校验发头阶段、CSP、局部边界和站内恢复', async ({ page }) => {
       const after = path === '/lab/deferred' || path === '/lab/local-render'
       const renderFailure = path === '/lab/fault-render'
+      if (renderFailure) {
+        await page.goto(lab)
+        await ready(page)
+        await page.getByRole('button', { name: /^外观/ }).click()
+        await page.getByRole('radio', { name: '深色' }).click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      }
       const errors: string[] = []
       const statuses: number[] = []
       page.on('console', (msg) => {
@@ -349,6 +356,19 @@ test.describe('真实异常', () => {
       const scripts = Array.from(html.matchAll(/<script\b[^>]*>/g), (m) => m[0])
       expect(scripts.every((tag) => tag.includes('nonce="' + nonce + '"'))).toBe(true)
       expect(scripts.length > 0).toBe(!renderFailure)
+      if (renderFailure) {
+        // 独立错误页没有接管脚本，在系统浅色下也要直接给出已选的深色首屏。
+        const cookie = (await page.context().cookies()).find(
+          (c) => c.name === 'vector-lab-web-theme',
+        )
+        expect(cookie).toBeDefined()
+        expect(
+          html.includes(cookie!.value) || html.includes(decodeURIComponent(cookie!.value)),
+        ).toBe(false)
+        expect(response.headers()['cache-control']).toContain('no-store')
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+        await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(6, 7, 10)')
+      }
       expect(marker.test(html)).toBe(false)
       expect(html).toContain(after ? '主要内容可用' : '页面发生错误')
       if (!renderFailure) await ready(page)
@@ -363,7 +383,7 @@ test.describe('真实异常', () => {
         await expect(page.locator('h1')).toHaveText('页面发生错误')
         await expect(page.getByRole('button', { name: /重新加载/ })).toBeVisible()
         await accessible(page)
-        await page.getByRole('link', { name: '返回首页' }).click()
+        await page.getByRole('main').getByRole('link', { name: '返回首页', exact: true }).click()
         await expect(page.locator('h1')).toHaveText('服务运行正常')
       }
       await prepare(page)

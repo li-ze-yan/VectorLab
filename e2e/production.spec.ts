@@ -1,3 +1,8 @@
+import './document-profile'
+import './theme-frames'
+import './appearance'
+import './theme'
+import './particles'
 import { capture } from './capture'
 import './visual'
 import './recovery'
@@ -129,7 +134,9 @@ test('404 直接响应、导航恢复、离线与重新检查', async ({ page, c
     mask: [page.locator('footer a')],
     fullPage: true,
   })
-  await page.getByText('返回首页').click()
+  const home = page.getByRole('main').getByRole('link', { name: '返回首页', exact: true })
+  await expect(home).toHaveAttribute('href', '/')
+  await home.click()
   await expect(page.locator('h1')).toHaveText('服务运行正常')
   await context.setOffline(true)
   await expect(page.locator('h1')).toHaveText('暂时无法确认')
@@ -165,13 +172,20 @@ test('延迟入口时可见 Loading，接管后复用并退出', async ({ page, 
     await route.continue()
   })
   await page.goto('/', { waitUntil: 'commit' })
-  await expect(page.locator('#global-loading')).toBeVisible()
+  const overlay = page.locator('#global-loading')
+  await expect(overlay).toBeVisible()
+  await expect(overlay.locator('[data-loading-shade]')).toHaveCSS('opacity', '1')
+  await expect(overlay.locator('span')).toBeVisible()
+  const original = await overlay.elementHandle()
   if (browserName === 'chromium')
     await capture(page, {
       path: 'reports/chromium-loading.png',
       mask: [page.locator('footer a')],
     })
   await ready(page)
+  expect(
+    await original.evaluate((node) => node === document.getElementById('global-loading')),
+  ).toBe(true)
   const marks = await page.evaluate(() =>
     Object.fromEntries(
       performance.getEntriesByType('mark').map(({ name, startTime }) => [name, startTime]),

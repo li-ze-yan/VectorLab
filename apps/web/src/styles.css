@@ -2,17 +2,50 @@
 @source './';
 @source '../../../packages/ui/dist';
 
-@theme {
-  --color-canvas: #f6f7fa;
-  --color-surface: #fff;
-  --color-ink: #121927;
-  --color-muted: #526174;
-  --color-accent: #244cde;
-  --color-line: #dbe1eb;
-  --color-positive: #047857;
-  --color-warning: #99420b;
-  --color-negative: #b42334;
-  --color-focus: #1749dc;
+/* SSR 与 Motion 从同一组端点取色。静态保留两组，供动态切换和故障首屏使用。 */
+@theme static {
+  --light-canvas: #fafafa;
+  --light-surface: #fff;
+  --light-selected: #e9e9ec;
+  --light-line: #dedee2;
+  --light-ink: #111114;
+  --light-muted: #44444d;
+  --light-accent: #232328;
+  --light-accent-hover: #39393f;
+  --light-control: #63636d;
+  --light-focus: #292930;
+  --light-positive: #005338;
+  --light-warning: #743400;
+  --light-negative: #902037;
+  --dark-canvas: #06070a;
+  --dark-surface: #101114;
+  --dark-selected: #222226;
+  --dark-line: #2a2a30;
+  --dark-ink: #fafafa;
+  --dark-muted: #c2c2cb;
+  --dark-accent: #f4f4f5;
+  --dark-accent-hover: #d5d5db;
+  --dark-control: #acacb5;
+  --dark-focus: #e4e4e7;
+  --dark-positive: #77e7bc;
+  --dark-warning: #ffce87;
+  --dark-negative: #ffa3af;
+  --color-canvas: var(--light-canvas);
+  --color-surface: var(--light-surface);
+  --color-selected: var(--light-selected);
+  --color-line: var(--light-line);
+  --color-ink: var(--light-ink);
+  --color-muted: var(--light-muted);
+  --color-accent: var(--light-accent);
+  --color-accent-hover: var(--light-accent-hover);
+  --color-control: var(--light-control);
+  --color-focus: var(--light-focus);
+  --color-positive: var(--light-positive);
+  --color-warning: var(--light-warning);
+  --color-negative: var(--light-negative);
+  --color-on-accent: var(--color-surface);
+  --color-glass: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  --theme-progress: 0;
   --font-sans: Inter, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --spacing-gutter: clamp(1rem, 5vw, 5rem);
@@ -21,9 +54,44 @@
   --layer-loading: 50;
 }
 
+@utility dark-appearance {
+  color-scheme: dark;
+
+  --color-canvas: var(--dark-canvas);
+  --color-surface: var(--dark-surface);
+  --color-selected: var(--dark-selected);
+  --color-line: var(--dark-line);
+  --color-ink: var(--dark-ink);
+  --color-muted: var(--dark-muted);
+  --color-accent: var(--dark-accent);
+  --color-accent-hover: var(--dark-accent-hover);
+  --color-control: var(--dark-control);
+  --color-focus: var(--dark-focus);
+  --color-positive: var(--dark-positive);
+  --color-warning: var(--dark-warning);
+  --color-negative: var(--dark-negative);
+  --theme-progress: 1;
+}
+
 @layer base {
   html {
     @apply bg-canvas text-ink antialiased;
+
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    @apply dark-appearance;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme]) {
+      @apply dark-appearance;
+    }
+  }
+
+  ::selection {
+    @apply bg-ink text-canvas;
   }
 
   :where(html, body, main, section, article, aside, nav, div, dialog, [data-scroll-area]):not(
@@ -70,5 +138,224 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-4 outline-focus;
+  }
+}
+
+/* 文档构建器只输出语义标记。各排版元素与代码、公式、插图一起继承主题。 */
+@layer components {
+  [data-article] {
+    @apply text-base leading-8 text-muted;
+
+    :where(
+      p,
+      ul,
+      ol,
+      figure,
+      blockquote,
+      details,
+      hr,
+      [data-block='wide-table'],
+      [data-block='equation']
+    ) {
+      @apply my-5;
+    }
+
+    :where(h1, h2, h3, h4, h5, h6) {
+      @apply mt-10 mb-4 text-lg leading-snug font-semibold tracking-tight text-ink;
+    }
+
+    [id] {
+      @apply scroll-mt-[calc(9rem+env(safe-area-inset-top))] min-[420px]:scroll-mt-[calc(6rem+env(safe-area-inset-top))];
+    }
+
+    h1 {
+      @apply mt-0 text-3xl sm:text-4xl;
+    }
+
+    h1 + p {
+      @apply mt-3 mb-8 text-lg leading-8;
+    }
+
+    h2 {
+      @apply mt-11 text-2xl;
+    }
+
+    h3 {
+      @apply text-xl;
+    }
+
+    :where(strong, summary, a) {
+      @apply text-ink;
+    }
+
+    a {
+      @apply underline decoration-control underline-offset-4 hover:decoration-ink;
+    }
+
+    [data-copy='link'] {
+      @apply ml-1 inline-flex min-h-7 min-w-7 items-center justify-center rounded-md align-middle font-mono text-sm font-medium text-muted no-underline hover:bg-selected hover:text-ink;
+    }
+
+    [data-copy='link']:empty::before {
+      @apply content-['#'];
+    }
+
+    :where(ul, ol) {
+      @apply pl-6;
+    }
+
+    ul {
+      @apply list-disc;
+    }
+
+    ol {
+      @apply list-decimal;
+    }
+
+    li {
+      @apply my-1.5;
+    }
+
+    li :where(ol, ul) {
+      @apply my-2;
+    }
+
+    li:has(> input) {
+      @apply list-none;
+    }
+
+    :where(hr, details) {
+      @apply border-line;
+    }
+
+    details {
+      @apply rounded-xl border bg-glass px-4;
+    }
+
+    summary {
+      @apply cursor-pointer py-3 font-medium;
+    }
+
+    blockquote {
+      @apply border-l-2 border-control pl-5;
+    }
+
+    blockquote[data-notice] {
+      @apply rounded-r-xl bg-surface px-5 py-1;
+    }
+
+    [data-notice] p:first-child::first-line {
+      @apply font-semibold text-ink;
+    }
+
+    :where(kbd, mark, :not(pre) > code) {
+      @apply rounded-md bg-selected px-1.5 py-0.5 text-sm text-ink;
+    }
+
+    :where(p > svg, p > img) {
+      @apply mx-auto my-7 block h-auto max-w-full rounded-2xl border border-line;
+    }
+
+    p > svg {
+      @apply w-full bg-surface text-ink;
+    }
+
+    [data-block='source-block'],
+    [data-block='diagram'],
+    [data-block='equation'],
+    [data-block='wide-table'] {
+      @apply min-w-0 rounded-2xl border border-line bg-surface text-ink;
+    }
+
+    :where(
+      [data-block='source-block'] pre,
+      [data-block='diagram'] > div,
+      [data-block='wide-table'],
+      [data-block='equation']
+    ) {
+      @apply max-w-full overflow-auto;
+    }
+
+    [data-block='source-block'] figcaption {
+      @apply flex min-h-11 flex-wrap items-center justify-between gap-x-3 border-b border-line px-4 font-mono text-xs text-muted;
+    }
+
+    [data-copy='code'] {
+      @apply invisible min-h-11 rounded-md font-sans text-sm hover:text-ink hover:underline;
+    }
+
+    &[data-enhanced] [data-copy='code'] {
+      @apply visible;
+    }
+
+    [data-block='source-block'] pre {
+      @apply p-5 text-sm leading-6;
+    }
+
+    :where([data-token~='hljs-keyword'], [data-token~='hljs-literal'], [data-token~='hljs-meta']) {
+      @apply text-negative;
+    }
+
+    :where([data-token~='hljs-string'], [data-token~='hljs-type'], [data-token~='hljs-attr']) {
+      @apply text-positive;
+    }
+
+    :where([data-token~='hljs-title'], [data-token~='hljs-number'], [data-token~='hljs-built_in']) {
+      @apply text-warning;
+    }
+
+    [data-token~='hljs-comment'] {
+      @apply text-muted italic;
+    }
+
+    [data-block='diagram'] svg {
+      @apply mx-auto block max-w-none;
+    }
+
+    [data-block='diagram'] details {
+      @apply m-0 rounded-none border-0 border-t bg-transparent text-sm;
+    }
+
+    [data-block='equation'] {
+      @apply p-5;
+    }
+
+    [data-block='equation'] math {
+      @apply mx-auto w-max;
+    }
+
+    table {
+      @apply w-full text-left text-sm leading-6;
+    }
+
+    :where(td, th) {
+      @apply min-w-24 border-b border-line px-4 py-3 wrap-normal;
+    }
+
+    th {
+      @apply bg-selected font-medium;
+    }
+
+    tbody tr:last-child td {
+      @apply border-b-0;
+    }
+
+    [data-align='center'] {
+      @apply text-center;
+    }
+
+    [data-align='right'] {
+      @apply text-right;
+    }
+
+    :where([data-token~='footnote-ref'] a, [data-token~='footnote-backref']) {
+      @apply inline-flex min-h-6 min-w-6 items-center justify-center;
+    }
+  }
+}
+
+@layer base {
+  html:has([data-particle-view]) {
+    @apply overflow-hidden;
   }
 }

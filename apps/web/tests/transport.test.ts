@@ -5,6 +5,7 @@ import { getRequestListener } from '@hono/node-server'
 import { createApiClient } from '@vector-lab/api-client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppContext } from '../src/app-context'
+import { bindTransport } from '../src/transport'
 import { publicProbe, serverOptions } from '../src/transport.server'
 
 vi.mock('@tanstack/react-start/server', () => ({ getRequestHeader: () => 'ssr-fixture' }))
@@ -28,7 +29,7 @@ const spoofed = {
   'x-forwarded-for': 'untrusted',
   'x-request-id': 'untrusted',
   authorization: 'Bearer untrusted',
-  cookie: 'session=untrusted',
+  cookie: 'session=untrusted; vector-lab-web-theme=example-theme-marker',
   'if-none-match': '*',
   'if-modified-since': 'Wed, 21 Oct 2037 07:28:00 GMT',
   'x-private': 'untrusted',
@@ -152,6 +153,30 @@ it('其他路径、方法和声明正文的探测均在代理入口拒绝，上�
 describe.each([live, ready])('%s', (path) => {
   const endpoint = path === live ? 'getLiveness' : 'getReadiness'
 
+  it.each([200, 503])('主动探测在受控装配层省略同源凭据，响应 %i 不追加请求', async (status) => {
+    const send = vi.fn<typeof fetch>(async () =>
+      Response.json(status === 200 ? ok : unavailable, { status, headers }),
+    )
+    const probe = bindTransport({ fetch: send, headers: spoofed })[endpoint]
+    await expect(probe({ credentials: 'include' } as never)).rejects.toMatchObject({
+      kind: 'validation',
+    })
+    expect(send).not.toHaveBeenCalled()
+    if (status === 200) await expect(probe()).resolves.toMatchObject(ok)
+    else await expect(probe()).rejects.toMatchObject({ kind: 'http', status })
+    expect(send).toHaveBeenCalledOnce()
+    const [input, init] = send.mock.calls[0]
+    expect(input).toBe(path)
+    expect(init).toMatchObject({
+      method: 'GET',
+      mode: 'same-origin',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+    })
+    expect(Object.fromEntries(new Headers(init?.headers))).toEqual({})
+  })
+
   it('真实 HTTP 直连与代理分开判定 503，代理只发一次无身份 GET 并重建响应', async () => {
     let status = 200
     const calls: Array<{ method?: string; url?: string; headers: Record<string, unknown> }> = []
@@ -168,7 +193,7 @@ describe.each([live, ready])('%s', (path) => {
       }),
     )
     try {
-      const direct = createApiClient(serverOptions())[endpoint]
+      const direct = bindTransport(serverOptions())[endpoint]
       const proxy = createApiClient({ baseUrl: web.url }, 'proxy')[endpoint]
       for (status of [200, 503]) {
         if (status === 200) await expect(direct()).resolves.toEqual({ ...ok, requestId: 'probe-1' })
@@ -178,7 +203,9 @@ describe.each([live, ready])('%s', (path) => {
             status,
           })
         expect(calls).toHaveLength(1)
-        expect(calls.pop()?.headers).toMatchObject({
+        const upstream = calls.pop()!.headers
+        expect(upstream).not.toHaveProperty('cookie')
+        expect(upstream).toMatchObject({
           'x-ssr-token': 'example-ssr-fixture-token',
           'x-client-id': 'ssr-fixture',
         })

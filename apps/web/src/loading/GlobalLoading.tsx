@@ -110,25 +110,34 @@ export function GlobalLoading({ nonce }: { nonce?: string }) {
         id="global-loading"
         popover="manual"
         role="status"
-        className="fixed inset-0 z-(--layer-loading) m-0 h-dvh w-full border-0 bg-ink/10 p-0 text-ink"
+        className="fixed inset-0 z-(--layer-loading) m-0 h-dvh w-full border-0 bg-transparent p-0 text-ink"
       >
-        <div className="relative top-[var(--visible-y,0px)] left-[var(--visible-x,0px)] flex h-[var(--visible-h,100%)] w-[var(--visible-w,100%)] items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[env(safe-area-inset-right)] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] data-[placement=bottom]:items-end data-[placement=top]:items-start">
-          <span className="rounded-full bg-ink px-5 py-3 text-center text-sm wrap-anywhere text-white shadow-md">
+        <div
+          suppressHydrationWarning
+          className="relative top-[var(--visible-y,0px)] left-[var(--visible-x,0px)] z-10 flex h-[var(--visible-h,100%)] w-[var(--visible-w,100%)] items-center justify-center pt-[max(1rem,env(safe-area-inset-top))] pr-[env(safe-area-inset-right)] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] data-[placement=bottom]:items-end data-[placement=top]:items-start"
+        >
+          <span className="rounded-full bg-ink px-5 py-3 text-center text-sm wrap-anywhere text-canvas shadow-md">
             正在加载…
           </span>
         </div>
+        <div
+          suppressHydrationWarning
+          data-loading-shade
+          aria-hidden="true"
+          className="absolute inset-0 bg-ink/10"
+        />
       </div>
       <div
         hidden={!failure}
         suppressHydrationWarning
         id="startup-failure"
         role="alert"
-        className="bg-ink pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-4 pl-[max(1rem,env(safe-area-inset-left))] text-center text-sm wrap-anywhere text-white"
+        className="bg-ink pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-4 pl-[max(1rem,env(safe-area-inset-left))] text-center text-sm wrap-anywhere text-canvas"
       >
         页面未能完整加载。
         <a
           href="/"
-          className="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-white"
+          className="inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline-canvas"
         >
           重新加载首页
         </a>

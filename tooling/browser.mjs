@@ -2,7 +2,7 @@ import { capture } from '../e2e/capture.ts'
 import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { globSync, readFileSync, mkdirSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -13,13 +13,26 @@ import { checkZoom } from './zoom.mjs'
 const local = '127.0.0.1'
 const dist = 'apps/web/dist'
 const graphics =
-  /Konva|WebGLRenderer|react-three\/fiber|\.glb\b|lab\/(?:2d|3d|navigation|required|slow|fault-|deferred|local-render)|GLTFLoader|navigation-lab|RequiredPage|test-postgres|@vector-lab\/(?:three|konva)\b/
+  /Konva|react-three\/fiber|\.glb\b|lab\/(?:2d|3d|navigation|required|slow|fault-|deferred|local-render)|GLTFLoader|navigation-lab|RequiredPage|test-postgres|@vector-lab\/(?:three|konva)\b/
 function inspectProduction() {
   if (!existsSync(dist + '/server/server.js') || !existsSync('apps/api/dist/main.js'))
     throw new Error('请先运行 pnpm build')
   for (const file of globSync('apps/api/dist/**/*.js')) {
     if (/@vector-lab\/test-postgres|temporaryPostgres/.test(readFileSync(file, 'utf8')))
       throw new Error('生产服务依赖临时数据库工具')
+  }
+  const { entry, files } = JSON.parse(
+    readFileSync(dist + '/client/.vite/docs-particles.json', 'utf8'),
+  )
+  assert.ok(Object.hasOwn(files, entry))
+  for (const [name, hash] of Object.entries(files)) {
+    assert.match(name, /^assets\/[\w.-]+\.js$/)
+    assert.equal(
+      createHash('sha256')
+        .update(readFileSync(dist + '/client/' + name))
+        .digest('hex'),
+      hash,
+    )
   }
   for (const name of globSync('**/*', { cwd: dist, exclude: ['**/.vite/**'] }).filter((f) =>
     /\.(?:css|[cm]?js|glb|html|map)$/.test(f),
@@ -32,6 +45,11 @@ function inspectProduction() {
     )
       throw new Error('生产产物残留开发调试入口或连接')
     if (graphics.test(name) || graphics.test(content)) throw new Error('生产产物残留图形代码或资源')
+    if (
+      /WebGLRenderer|PixiJS|__PIXI_APP__/.test(name + '\n' + content) &&
+      !(name.startsWith('client/') && Object.hasOwn(files, name.slice('client/'.length)))
+    )
+      throw new Error('图形引擎超出文档按需清单')
     if (
       name.startsWith('client/') &&
       /@nestjs|@prisma|DATABASE_URL|SSR_TOKEN|API_ORIGIN/.test(content)

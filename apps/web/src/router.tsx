@@ -11,6 +11,8 @@ import { serverOptions } from './transport.server'
 import { Route as root } from './routes/__root'
 import { HealthPage, HealthPending, Problem } from './pages'
 import { laboratory } from './lab'
+import { docsRoutes } from './docs/routes'
+import { parseThemeCookie } from './modules/theme'
 
 const Diagnostics =
   import.meta.env.DEV && !import.meta.env.SSR && import.meta.env.VITE_VECTOR_DEVTOOLS === '1'
@@ -32,11 +34,13 @@ function DebugSlot({ source }: { source: ReturnType<typeof createAppContext>['cl
 
 const environment = createIsomorphicFn()
   .server(() => ({
+    initialTheme: parseThemeCookie(getRequestHeader('cookie')),
     nonce: getRequestHeader('x-vector-nonce'),
     transport: serverOptions(),
     signal: getRequest().signal,
   }))
   .client(() => ({
+    initialTheme: document.documentElement.dataset.theme,
     nonce: document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce,
     transport: {},
     signal: undefined,
@@ -54,18 +58,32 @@ const indexRoute = createRoute({
 })
 
 // The production Vite alias replaces this module before route and asset discovery.
-const tree = root.addChildren([indexRoute, ...laboratory(root)] as const)
+const tree = root.addChildren([indexRoute, ...docsRoutes(root), ...laboratory(root)] as const)
 
 export function getRouter() {
-  const { nonce, transport, signal } = environment()
+  const { nonce, transport, signal, initialTheme } = environment()
   const context = createAppContext(transport, signal)
+  let firstPaint = true
   const router = createRouter({
     routeTree: tree,
-    context: { checkHealth: context.checkHealth, navigation: context.navigation },
+    context: {
+      checkHealth: context.checkHealth,
+      navigation: context.navigation,
+      ...(initialTheme === 'light' || initialTheme === 'dark' ? { initialTheme } : {}),
+    },
     dehydrate: () => ({ queries: context.dehydrate() }),
     hydrate: (payload) => context.hydrate(payload?.queries),
     ssr: { nonce },
-    scrollRestoration: true,
+    scrollRestoration: ({ location }) => {
+      if (import.meta.env.SSR || !firstPaint) return true
+      firstPaint = false
+      // SSR 文章在主分包到达前就可操作。不要把读者已定位的目录或段落推回页首。
+      return !(
+        (location.pathname === '/docs' || location.pathname.startsWith('/docs/')) &&
+        (window.scrollY > 0 ||
+          document.querySelector('[data-directory]')?.contains(document.activeElement))
+      )
+    },
     getScrollRestorationKey: restorationKey,
     defaultPreload: false,
     defaultPendingMinMs: 0,

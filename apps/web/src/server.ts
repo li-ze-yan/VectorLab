@@ -11,10 +11,18 @@ import { failureDocument } from './loading/failure.server'
 import { documentHeaders } from './security.server'
 import { publicProbe } from './transport.server'
 import type { Health } from './health'
+import { parseThemeCookie } from './modules/theme'
 
 const start = createStartHandler(async ({ router, request, responseHeaders }) => {
   const { signal } = request
-  const verdict = router.state.matches.at(-1)?.loaderData as Health | { state: 'error' } | undefined
+  const match = router.state.matches.at(-1)
+  const verdict = (
+    match?.routeId === '/' || (__LAB__ && match?.routeId === '/lab/error')
+      ? match.loaderData
+      : undefined
+  ) as Health | { state: 'error' } | undefined
+  const fallback = () =>
+    failureDocument(parseThemeCookie(request.headers.get('cookie') ?? undefined))
   const status = getSsrStatus(router)
   const code =
     status !== 200
@@ -39,7 +47,7 @@ const start = createStartHandler(async ({ router, request, responseHeaders }) =>
     })
     if (failed) {
       await stream.cancel().catch(() => {})
-      return failureDocument()
+      return fallback()
     }
     const body = transformReadableStreamWithRouter(router, stream, {
       rendererSafePoint: 'script-close',
@@ -51,7 +59,7 @@ const start = createStartHandler(async ({ router, request, responseHeaders }) =>
     )
   } catch {
     signal.throwIfAborted()
-    return failureDocument()
+    return fallback()
   }
 })
 
